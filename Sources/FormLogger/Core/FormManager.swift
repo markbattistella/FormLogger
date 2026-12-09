@@ -292,9 +292,9 @@ extension FormManager {
     /// The filename includes an ISO 8601 timestamp to ensure uniqueness. The progress state is
     /// updated while the export is in progress.
     ///
-    /// - Returns: The file URL of the exported log archive.
+    /// - Returns: The file URL of the exported log archive, or nil when the export is empty.
     /// - Throws: An error if log export fails or the file cannot be written.
-    private func exportLogsToTemporaryFile() async throws -> URL {
+    private func exportLogsToTemporaryFile() async throws -> URL? {
         logger.debug("Starting log export to temporary file")
         
         await loggerManager.fetch()
@@ -302,6 +302,11 @@ extension FormManager {
         
         switch result {
             case .success(let data):
+                guard !data.isEmpty else {
+                    logger.debug("Log export was empty, continuing without logs")
+                    return nil
+                }
+
                 do {
                     let filename = "logs_\(Date.now.formatted(.iso8601))"
                         .replacing(":", with: ".")
