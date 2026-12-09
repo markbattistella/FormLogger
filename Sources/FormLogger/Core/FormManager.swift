@@ -21,16 +21,15 @@ import Observation
 @MainActor
 @Observable
 public final class FormManager {
-    
     /// The primary title displayed at the top of the form.
     public var title: String = ""
-    
+
     /// A descriptive message or body text associated with the form.
     public var message: String = ""
-    
+
     /// The name of the contact submitting the form.
     public var contactName: String = ""
-    
+
     /// The email address of the contact submitting the form.
     public var contactEmail: String = ""
 
@@ -38,10 +37,10 @@ public final class FormManager {
     ///
     /// This value typically controls conditional UI behaviour and downstream handling logic.
     public var kind: Kind = .bug
-    
+
     /// A Boolean value indicating whether the user consents to being contacted.
     public var allowContact: Bool = true
-    
+
     /// A Boolean value indicating whether diagnostic logs should be collected and attached to the
     /// submission.
     public var shouldCollectLogs: Bool = true
@@ -50,7 +49,7 @@ public final class FormManager {
     ///
     /// This dictionary is populated during validation and is read-only to external consumers to
     /// preserve consistency of validation state.
-    public private(set) var fieldErrors: [Field : String] = [:]
+    public private(set) var fieldErrors: [Field: String] = [:]
 
     /// The current progress state of the form submission lifecycle.
     ///
@@ -78,20 +77,20 @@ public final class FormManager {
     /// the configuration object.
     @ObservationIgnored
     private var extraMetadata: [String: String] = [:]
-    
+
     /// Manages log collection and lifecycle during form submission.
     ///
     /// This property is excluded from observation as it represents internal infrastructure
     /// rather than UI state.
     @ObservationIgnored
     private let loggerManager: LoggerManager
-    
+
     /// Logger used to record form submission–related events.
     ///
     /// This logger is scoped to the form submission category and is excluded from observation.
     @ObservationIgnored
     private let logger = SimpleLogger(category: .formSubmission)
-    
+
     /// Creates a new form manager with the specified configuration.
     ///
     /// The configuration is applied immediately and is responsible for customising the logger
@@ -100,7 +99,7 @@ public final class FormManager {
     /// - Parameter config: A configuration object that defines form behaviour and logging setup.
     public init(config: FormConfiguration) {
         self.config = config
-        
+
         let loggerManager = LoggerManager()
         config.configureLogger(loggerManager)
         self.loggerManager = loggerManager
@@ -110,7 +109,6 @@ public final class FormManager {
 // MARK: - Processing State
 
 extension FormManager {
-    
     /// A Boolean value indicating whether the form is currently processing.
     ///
     /// This value is `true` whenever the form is in a non-idle progress state, such as validating
@@ -118,7 +116,7 @@ extension FormManager {
     public var isProcessing: Bool {
         progressState != .idle
     }
-    
+
     /// A Boolean value indicating whether the form can be submitted.
     ///
     /// The form can be submitted only when:
@@ -127,7 +125,7 @@ extension FormManager {
     public var canSubmit: Bool {
         validationState == .valid && !isProcessing
     }
-    
+
     /// A Boolean value indicating whether the form is currently in a valid state.
     ///
     /// This value is `true` only after a successful validation pass has completed. A newly
@@ -135,7 +133,7 @@ extension FormManager {
     public var isFormValid: Bool {
         validationState == .valid
     }
-    
+
     /// The maximum allowed number of characters for the message field.
     ///
     /// This value is derived from the form configuration and is typically used by the UI to
@@ -148,7 +146,6 @@ extension FormManager {
 // MARK: - Validation
 
 extension FormManager {
-    
     /// Removes all validation errors from the form.
     ///
     /// This method resets the validation state by clearing all field-specific error messages and
@@ -157,7 +154,7 @@ extension FormManager {
         fieldErrors.removeAll()
         logger.debug("Cleared all field errors")
     }
-    
+
     /// Removes the validation error associated with a specific field.
     ///
     /// - Parameter field: The form field whose validation error should be cleared.
@@ -165,7 +162,7 @@ extension FormManager {
         fieldErrors[field] = nil
         logger.debug("Cleared error for field: \(field.label, privacy: .public)")
     }
-    
+
     /// Validates all relevant form fields and updates the validation state.
     ///
     /// This method performs a full validation pass over the form by:
@@ -180,26 +177,27 @@ extension FormManager {
     private func validateFormFields() -> Bool {
         validationState = .validating
         clearAllErrors()
-        
+
         validateTitle()
         validateMessage()
-        
+
         if allowContact {
             validateContactName()
             validateContactEmail()
         }
-        
+
         let isValid = fieldErrors.isEmpty
         validationState = isValid ? .valid : .invalid
         if isValid {
             logger.info("Form validation passed")
-        } else {
+        }
+        else {
             logger.info("Form validation failed with \(self.fieldErrors.count) error(s)")
         }
-        
+
         return isValid
     }
-    
+
     /// Validates the form title field.
     ///
     /// The title is considered invalid if it contains only whitespace or newline characters.
@@ -208,17 +206,18 @@ extension FormManager {
             setError(.title)
         }
     }
-    
+
     /// Validates the message field.
     ///
     /// The message must be non-empty after trimming whitespace and must not exceed the configured
     /// character limit.
     private func validateMessage() {
         let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
-        
+
         if trimmed.isEmpty {
             setError(.message)
-        } else if trimmed.count > config.characterLimit {
+        }
+        else if trimmed.count > config.characterLimit {
             setError(
                 .message,
                 message: String(
@@ -228,7 +227,7 @@ extension FormManager {
             )
         }
     }
-    
+
     /// Validates the contact name field.
     ///
     /// The contact name is required when contact is allowed and is invalid if it contains only
@@ -238,7 +237,7 @@ extension FormManager {
             setError(.contactName)
         }
     }
-    
+
     /// Validates the contact email field.
     ///
     /// The email address must be non-empty and conform to a basic email address format when
@@ -249,7 +248,7 @@ extension FormManager {
             setError(.contactEmail)
         }
     }
-    
+
     /// Records a validation error for a specific field.
     ///
     /// If a custom message is provided, it is used; otherwise, the field's default error message
@@ -261,12 +260,13 @@ extension FormManager {
     private func setError(_ field: Field, message: String? = nil) {
         if let message {
             fieldErrors[field] = message
-        } else {
+        }
+        else {
             fieldErrors[field] = field.errorMessage
         }
         logger.debug("Validation failed for field: \(field.label, privacy: .public)")
     }
-    
+
     /// Evaluates whether an email address string is valid.
     ///
     /// This method performs a case-insensitive regular expression match against a basic email
@@ -283,7 +283,6 @@ extension FormManager {
 // MARK: - Log Export
 
 extension FormManager {
-    
     /// Exports collected logs to a temporary file on disk.
     ///
     /// This method fetches the latest logs, exports them in a compressed gzip log format, and
@@ -296,10 +295,10 @@ extension FormManager {
     /// - Throws: An error if log export fails or the file cannot be written.
     private func exportLogsToTemporaryFile() async throws -> URL? {
         logger.debug("Starting log export to temporary file")
-        
+
         await loggerManager.fetch()
         let result = await loggerManager.export(format: .gzip(.log))
-        
+
         switch result {
             case .success(let data):
                 guard !data.isEmpty else {
@@ -314,15 +313,20 @@ extension FormManager {
                     let url = FileManager.default.temporaryDirectory
                         .appending(component: filename)
                         .appendingPathExtension(Export.Format.gzip(.log).filenameSuffix)
-                    
+
                     try data.write(to: url, options: .atomic)
-                    logger.info("Log export successful: \(url.lastPathComponent, privacy: .public), size: \(data.count) bytes")
+                    logger.info(
+                        "Log export successful: \(url.lastPathComponent, privacy: .public), size: \(data.count) bytes"
+                    )
                     return url
-                } catch {
-                    logger.error("Failed to write log file to temporary directory: \(error.localizedDescription, privacy: .public)")
+                }
+                catch {
+                    logger.error(
+                        "Failed to write log file to temporary directory: \(error.localizedDescription, privacy: .public)"
+                    )
                     throw error
                 }
-                
+
             case .failure(let error):
                 progressState = .idle
                 logger.error("Log export failed: \(error.localizedDescription, privacy: .public)")
@@ -334,7 +338,6 @@ extension FormManager {
 // MARK: - Form Submission
 
 extension FormManager {
-    
     /// Submits the form payload to the configured backend service.
     ///
     /// This method performs the complete submission lifecycle:
@@ -358,13 +361,13 @@ extension FormManager {
         let startTime = Date.now
 
         logger.info("Form submission started - type: \(self.kind.rawValue, privacy: .public)")
-        
+
         guard validateFormFields() else {
             logger.notice("Form submission aborted due to validation errors")
             progressState = .idle
             return
         }
-        
+
         let mergedMetadata: [String: String]? = {
             let combined = (config.customMetadata ?? [:]).merging(extraMetadata) { _, new in new }
             return combined.isEmpty ? nil : combined
@@ -380,7 +383,7 @@ extension FormManager {
             customMetadata: mergedMetadata
         )
         logger.debug("Payload created - contact info included: \(self.allowContact, privacy: .public)")
-        
+
         var logFileURL: URL?
 
         if shouldCollectLogs {
@@ -388,23 +391,29 @@ extension FormManager {
 
             do {
                 logFileURL = try await exportLogsToTemporaryFile()
-            } catch {
-                logger.warning("Log export failed, continuing without logs: \(error.localizedDescription, privacy: .public)")
+            }
+            catch {
+                logger.warning(
+                    "Log export failed, continuing without logs: \(error.localizedDescription, privacy: .public)"
+                )
                 logFileURL = nil
             }
-        } else {
+        }
+        else {
             logger.debug("Log collection disabled, skipping export")
         }
-        
+
         defer {
             if let logFileURL {
                 try? FileManager.default.removeItem(at: logFileURL)
                 logger.debug("Temporary log file cleaned up")
             }
-            
+
             let totalDuration = Date.now.timeIntervalSince(startTime)
-            logger.info("Form submission completed in \(totalDuration.formatted(.number.precision(.fractionLength(2))))s (including UI delays)")
-            
+            logger.info(
+                "Form submission completed in \(totalDuration.formatted(.number.precision(.fractionLength(2))))s (including UI delays)"
+            )
+
             progressState = .idle
         }
 
@@ -426,30 +435,32 @@ extension FormManager {
                 payload: payload,
                 logFileURL: logFileURL
             )
-            
+
             try validateHTTPResponse(response)
-            
+
             let submissionDuration = Date.now.timeIntervalSince(startTime)
-            logger.info("Form submission sent successfully in \(submissionDuration.formatted(.number.precision(.fractionLength(2))))s")
-            
+            logger.info(
+                "Form submission sent successfully in \(submissionDuration.formatted(.number.precision(.fractionLength(2))))s"
+            )
+
             progressState = .processingResponse
             try await handleSuccessfulSubmissionUX()
-            
-        } catch let error as FormResponse {
+        }
+        catch let error as FormResponse {
             logger.error("Form submission failed: \(error.errorTitle, privacy: .public)")
             throw error
-            
-        } catch let error as URLError {
+        }
+        catch let error as URLError {
             logger.error("Network error during submission: \(error.localizedDescription, privacy: .public)")
             let formError = FormResponse.networkError(error)
             throw formError
-            
-        } catch {
+        }
+        catch {
             logger.error("Unexpected error during submission: \(error.localizedDescription, privacy: .public)")
             throw error
         }
     }
-    
+
     /// Prints the form submission payload and attachments to the console.
     ///
     /// This method is used only in debug builds to inspect the data that would be sent during a
@@ -481,7 +492,8 @@ extension FormManager {
 
         if let logFileURL {
             print("Logs attached at:", logFileURL.path(percentEncoded: false))
-        } else {
+        }
+        else {
             print("No logs attached")
         }
 
@@ -492,7 +504,6 @@ extension FormManager {
 // MARK: - Form Clearing
 
 extension FormManager {
-    
     /// Resets all user-editable form fields and validation errors.
     ///
     /// This method clears the form's textual content, removes any contact information, and resets
@@ -513,7 +524,6 @@ extension FormManager {
 // MARK: - Response Handling
 
 extension FormManager {
-    
     /// Validates an HTTP response returned from the form submission request.
     ///
     /// This method maps known HTTP status codes to domain-specific `FormResponse` errors and
@@ -526,10 +536,10 @@ extension FormManager {
         switch response.statusCode {
             case 200...299:
                 return
-                
+
             case 400:
                 throw FormResponse.badRequest
-                
+
             case 401:
                 throw FormResponse.unauthorized
 
@@ -538,12 +548,12 @@ extension FormManager {
 
             case 500:
                 throw FormResponse.serverError
-                
+
             default:
                 throw FormResponse.unexpectedStatus(response.statusCode)
         }
     }
-    
+
     /// Handles user experience updates following a successful form submission.
     ///
     /// This method:
@@ -577,7 +587,6 @@ extension FormManager {
 // MARK: - Metadata Injection
 
 extension FormManager {
-
     /// Merges additional metadata into the form submission.
     ///
     /// The provided entries are merged into a runtime dictionary that is combined with
