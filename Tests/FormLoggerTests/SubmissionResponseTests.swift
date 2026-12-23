@@ -11,16 +11,19 @@ import Testing
 
 @Suite("SubmissionResponse")
 struct SubmissionResponseTests {
-
     private func decode(_ json: String) throws -> FormManager.Submission? {
         try JSONDecoder().decode(SubmissionResponse.self, from: Data(json.utf8)).submission
     }
 
     @Test("A created issue carries the target a later submission can append to")
     func createdIssueCarriesTarget() throws {
-        let submission = try #require(try decode("""
-            {"status":"success","issue":42,"url":"https://github.com/o/r/issues/42","appendToken":"ab12"}
-            """))
+        let submission = try #require(
+            try decode(
+                """
+                {"status":"success","issue":42,"url":"https://github.com/o/r/issues/42","appendToken":"ab12"}
+                """
+            )
+        )
 
         #expect(submission.issue == 42)
         #expect(!submission.wasAppended)
@@ -29,9 +32,13 @@ struct SubmissionResponseTests {
 
     @Test("An append reports that it was one")
     func appendIsReported() throws {
-        let submission = try #require(try decode("""
-            {"status":"success","issue":42,"appended":true}
-            """))
+        let submission = try #require(
+            try decode(
+                """
+                {"status":"success","issue":42,"appended":true}
+                """
+            )
+        )
 
         #expect(submission.wasAppended)
         #expect(submission.appendTarget == nil)

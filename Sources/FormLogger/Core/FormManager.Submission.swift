@@ -7,10 +7,8 @@
 import Foundation
 
 extension FormManager {
-
     /// An issue a later submission can comment on instead of opening a new one.
     public struct AppendTarget: Codable, Hashable, Sendable {
-
         /// The GitHub issue number.
         public let issue: Int
 
@@ -25,7 +23,6 @@ extension FormManager {
 
     /// What the server reported about a submission it accepted.
     public struct Submission: Sendable {
-
         /// The issue the submission created or commented on.
         public let issue: Int
 
@@ -43,7 +40,6 @@ extension FormManager {
 /// The success reply of the form service. Every field is optional so an older
 /// server, or a reply in another shape, still counts as a sent submission.
 internal struct SubmissionResponse: Decodable {
-
     let issue: Int?
     let url: String?
     let appendToken: String?

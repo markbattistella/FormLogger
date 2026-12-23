@@ -12,7 +12,6 @@ import Foundation
 /// content, repository context, and automatically collected client metadata. It is intended to
 /// be encoded and sent to a backend service.
 internal struct FormPayload: Encodable, Sendable {
-
     /// A unique identifier for the form submission.
     internal let id: String
 
@@ -38,7 +37,7 @@ internal struct FormPayload: Encodable, Sendable {
     internal let clientMetadata: ClientMetadata
 
     /// Additional custom metadata supplied with the submission.
-    internal let customMetadata: [String : String]?
+    internal let customMetadata: [String: String]?
 
     /// The earlier issue to comment on instead of opening a new one.
     ///
@@ -62,7 +61,7 @@ internal struct FormPayload: Encodable, Sendable {
         contactEmail: String?,
         repository: Repository.GitHub,
         label: String,
-        customMetadata: [String : String]? = nil,
+        customMetadata: [String: String]? = nil,
         appendTo: FormManager.AppendTarget? = nil
     ) {
         self.id = UUID().uuidString
