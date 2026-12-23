@@ -28,7 +28,14 @@ let package = Package(
       swiftSettings: [
         .swiftLanguageMode(.v6)
       ]
-    )
+    ),
+    .testTarget(
+      name: "FormLoggerTests",
+      dependencies: ["FormLogger"],
+      swiftSettings: [
+        .swiftLanguageMode(.v6)
+      ]
+    ),
   ],
   swiftLanguageModes: [.v6]
 )

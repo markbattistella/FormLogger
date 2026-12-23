@@ -40,6 +40,11 @@ internal struct FormPayload: Encodable, Sendable {
     /// Additional custom metadata supplied with the submission.
     internal let customMetadata: [String : String]?
 
+    /// The earlier issue to comment on instead of opening a new one.
+    ///
+    /// A server that does not know the field ignores it and opens a new issue.
+    internal var appendTo: FormManager.AppendTarget?
+
     /// Creates a new `FormPayload` with the provided form details.
     ///
     /// - Parameters:
@@ -57,7 +62,8 @@ internal struct FormPayload: Encodable, Sendable {
         contactEmail: String?,
         repository: Repository.GitHub,
         label: String,
-        customMetadata: [String : String]? = nil
+        customMetadata: [String : String]? = nil,
+        appendTo: FormManager.AppendTarget? = nil
     ) {
         self.id = UUID().uuidString
         self.title = title
@@ -68,5 +74,6 @@ internal struct FormPayload: Encodable, Sendable {
         self.label = label
         self.clientMetadata = ClientMetadata()
         self.customMetadata = customMetadata
+        self.appendTo = appendTo
     }
 }

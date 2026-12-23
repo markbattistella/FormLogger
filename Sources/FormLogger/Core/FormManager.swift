@@ -352,10 +352,17 @@ extension FormManager {
     ///
     /// - Throws: A `FormResponse` for known submission or network errors, or any unexpected error
     /// encountered during the process.
-    public func submit() async throws {
+    ///
+    /// - Parameter target: An earlier issue to comment on instead of opening a new one. If the
+    ///   server refuses it, because the issue is closed, too old, or the token is not accepted,
+    ///   the submission is sent again as a new issue.
+    /// - Returns: What the server reported, or `nil` when the form did not validate, nothing was
+    ///   sent, or the server's reply did not name an issue.
+    @discardableResult
+    public func submit(appendingTo target: AppendTarget? = nil) async throws -> Submission? {
         guard !isProcessing else {
             logger.debug("Submit called while already processing – ignoring")
-            return
+            return nil
         }
 
         let startTime = Date.now
@@ -365,7 +372,7 @@ extension FormManager {
         guard validateFormFields() else {
             logger.notice("Form submission aborted due to validation errors")
             progressState = .idle
-            return
+            return nil
         }
 
         let mergedMetadata: [String: String]? = {
@@ -373,14 +380,15 @@ extension FormManager {
             return combined.isEmpty ? nil : combined
         }()
 
-        let payload = FormPayload(
+        var payload = FormPayload(
             title: title,
             message: message,
             contactName: allowContact ? contactName : nil,
             contactEmail: allowContact ? contactEmail : nil,
             repository: config.repository.repository(for: kind),
             label: kind.rawValue,
-            customMetadata: mergedMetadata
+            customMetadata: mergedMetadata,
+            appendTo: target
         )
         logger.debug("Payload created - contact info included: \(self.allowContact, privacy: .public)")
 
@@ -424,17 +432,31 @@ extension FormManager {
                 logFileURL: logFileURL
             )
             progressState = .completed
-            return
+            return nil
         }
 
         do {
             progressState = .submitting
             logger.debug("Sending multipart request to API")
-            let (_, response) = try await MultipartRequest.send(
+            var (data, response) = try await MultipartRequest.send(
                 to: config.apiURL,
                 payload: payload,
                 logFileURL: logFileURL
             )
+
+            // 403 is a token the server does not accept and 409 an issue that can no longer
+            // take a comment. Either way the report still has to arrive, so it opens a new issue.
+            if target != nil, response.statusCode == 403 || response.statusCode == 409 {
+                logger.notice(
+                    "Append refused with status \(response.statusCode), sending as a new issue"
+                )
+                payload.appendTo = nil
+                (data, response) = try await MultipartRequest.send(
+                    to: config.apiURL,
+                    payload: payload,
+                    logFileURL: logFileURL
+                )
+            }
 
             try validateHTTPResponse(response)
 
@@ -445,6 +467,8 @@ extension FormManager {
 
             progressState = .processingResponse
             try await handleSuccessfulSubmissionUX()
+
+            return try? JSONDecoder().decode(SubmissionResponse.self, from: data).submission
         }
         catch let error as FormResponse {
             logger.error("Form submission failed: \(error.errorTitle, privacy: .public)")
